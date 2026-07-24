@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>职业路径倾向测试</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; }
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: flex; flex-direction: column; }
+
+  .home { justify-content: center; align-items: center; padding: 40px 24px; text-align: center; }
+  .home-icon { font-size: 72px; margin-bottom: 20px; }
+  .home h1 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .home-sub { font-size: 15px; color: #64748b; margin-bottom: 32px; }
+  .home-tags { display: flex; gap: 8px; justify-content: center; margin-bottom: 32px; flex-wrap: wrap; }
+  .home-tag { padding: 6px 14px; background: #eef2ff; color: #4F46E5; border-radius: 20px; font-size: 13px; font-weight: 600; }
+  .btn-primary { padding: 16px 48px; background: #4F46E5; color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; width: 100%; max-width: 320px; }
+  .btn-primary:active { transform: scale(0.98); }
+  .home-hint { font-size: 12px; color: #94a3b8; margin-top: 16px; }
+
+  .quiz { padding: 0; }
+  .quiz-header { padding: 16px 20px; background: #fff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 10; }
+  .quiz-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .quiz-counter { font-size: 13px; color: #64748b; font-weight: 600; }
+  .quiz-category { font-size: 11px; padding: 3px 10px; background: #eef2ff; color: #4F46E5; border-radius: 12px; font-weight: 600; }
+  .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: #4F46E5; border-radius: 3px; transition: width 0.3s ease; }
+  .quiz-body { padding: 24px 20px; flex: 1; }
+  .question-text { font-size: 19px; font-weight: 700; line-height: 1.5; margin-bottom: 24px; color: #1e293b; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option { padding: 16px 18px; background: #fff; border: 2px solid #e2e8f0; border-radius: 12px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+  .option:hover, .option:active { border-color: #4F46E5; background: #eef2ff; }
+  .option-key { width: 28px; height: 28px; border-radius: 50%; background: #f1f5f9; color: #64748b; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .option:hover .option-key { background: #4F46E5; color: #fff; }
+
+  .loading { justify-content: center; align-items: center; text-align: center; padding: 40px; background: #0f172a; color: #fff; }
+  .loading-spinner { width: 48px; height: 48px; border: 3px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 24px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+  .loading-text { font-size: 14px; color: rgba(255,255,255,0.6); }
+  .loading-dots::after { content: ''; animation: dots 1.5s steps(4, end) infinite; }
+  @keyframes dots { 0%, 20% { content: ''; } 40% { content: '.'; } 60% { content: '..'; } 80% { content: '...'; } }
+
+  .preview { padding: 0; background: #f8fafc; }
+  .preview-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 40px 24px; text-align: center; }
+  .preview-label { font-size: 13px; opacity: 0.8; letter-spacing: 2px; text-transform: uppercase; }
+  .preview-type { font-size: 56px; font-weight: 800; margin: 8px 0; }
+  .preview-score-label { font-size: 13px; opacity: 0.8; }
+  .preview-score { font-size: 64px; font-weight: 900; margin: 4px 0; }
+  .preview-dims { display: flex; justify-content: center; gap: 16px; margin-top: 16px; font-size: 12px; opacity: 0.9; }
+  .preview-body { padding: 24px 20px; }
+  .preview-card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .preview-card h3 { font-size: 14px; color: #475569; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 1px; }
+  .preview-card p { font-size: 15px; line-height: 1.7; color: #334155; }
+  .preview-cta { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; border-radius: 16px; padding: 24px; text-align: center; margin-bottom: 16px; }
+  .preview-cta h3 { font-size: 16px; margin-bottom: 8px; }
+  .preview-cta p { font-size: 13px; opacity: 0.9; margin-bottom: 16px; }
+  .preview-cta .btn-primary { background: #fff; color: #764ba2; max-width: none; }
+  .screenshot-hint { background: #fef3c7; border: 1px solid #fde68a; border-radius: 12px; padding: 16px; text-align: center; font-size: 14px; color: #92400e; margin-bottom: 16px; }
+  .report-link-box { background: #f0fdf4; border: 2px dashed #86efac; border-radius: 12px; padding: 16px; text-align: center; }
+  .report-link-box p { font-size: 13px; color: #166534; margin-bottom: 8px; }
+  .report-link { font-size: 13px; color: #4F46E5; word-break: break-all; background: #eef2ff; padding: 8px 12px; border-radius: 8px; display: block; margin-bottom: 8px; }
+  .btn-copy { padding: 8px 20px; background: #4F46E5; color: #fff; border: none; border-radius: 8px; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="page-home" class="page home active">
+  <div class="home-icon">🎯</div>
+  <h1>职业路径倾向测试</h1>
+  <p class="home-sub">32题 · 4维度 · 测出你的真实职业状态</p>
+  <div class="home-tags">
+    <span class="home-tag">想逃离</span>
+    <span class="home-tag">想深耕</span>
+    <span class="home-tag">焦虑落后</span>
+    <span class="home-tag">想迁移</span>
+  </div>
+  <button class="btn-primary" onclick="startQuiz()">开始测试</button>
+  <p class="home-hint">已有 12,847 人参与测试</p>
+</div>
+
+<div id="page-quiz" class="page quiz">
+  <div class="quiz-header">
+    <div class="quiz-meta">
+      <span class="quiz-counter">题目 <span id="q-current">1</span> / <span id="q-total">32</span></span>
+      <span class="quiz-category" id="q-category">日常感受</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-bar" style="width:3%"></div></div>
+  </div>
+  <div class="quiz-body">
+    <div class="question-text" id="question-text">加载中...</div>
+    <div class="options" id="options-container"></div>
+  </div>
+</div>
+
+<div id="page-loading" class="page loading">
+  <div class="loading-spinner"></div>
+  <div class="loading-title">正在分析你的职业路径<span class="loading-dots"></span></div>
+  <div class="loading-text" id="loading-text">构建多维画像模型</div>
+</div>
+
+<div id="page-preview" class="page preview">
+  <div class="preview-header">
+    <div class="preview-label">你的职业路径类型</div>
+    <div class="preview-type" id="preview-type">A</div>
+    <div class="preview-score-label">职业成熟度评分</div>
+    <div class="preview-score" id="preview-score">91</div>
+    <div class="preview-dims">
+      <span>逃离 <strong id="dim-a">14</strong></span>
+      <span>深耕 <strong id="dim-b">6</strong></span>
+      <span>焦虑 <strong id="dim-c">8</strong></span>
+      <span>迁移 <strong id="dim-d">4</strong></span>
+    </div>
+  </div>
+  <div class="preview-body">
+    <div class="screenshot-hint">
+      📸 请截图此页面，联系客服解锁完整诊断报告
+    </div>
+    <div class="preview-cta">
+      <h3>🔓 解锁完整报告</h3>
+      <p>含核心建议 · 行动清单 · 风险提示 · 专属成长路径</p>
+      <button class="btn-primary" onclick="showReport()">查看完整报告（演示）</button>
+    </div>
+    <div class="preview-card">
+      <h3>诊断摘要</h3>
+      <p id="preview-desc">你对当前工作已产生明显的倦怠感...</p>
+    </div>
+    <div class="report-link-box">
+      <p>👇 客服发送的报告链接格式：</p>
+      <span class="report-link" id="report-link">https://your-bucket.oss-cn-beijing.aliyuncs.com/report.html?t=A&s=91&a=14&b=6&c=8&d=4</span>
+      <button class="btn-copy" onclick="copyReportLink()">复制链接</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id: 1, text: "当你早上醒来想到今天的工作，第一反应是？", category: "日常感受", options: { A: "想请假，不想面对", B: "有明确目标，期待推进", C: "担心落后同龄人", D: "在盘算其他行业机会" } },
+  { id: 2, text: "如果公司突然给你放一个月带薪假，你会？", category: "自由时间", options: { A: "彻底躺平，不想工作的事", B: "用来自学深耕专业", C: "焦虑没收入/被淘汰", D: "去考察其他行业" } },
+  { id: 3, text: "看到前同事在社交媒体晒升职，你的感受是？", category: "社交比较", options: { A: "无所谓，我不在乎", B: "为他高兴，也激励自己", C: "焦虑，觉得自己落后了", D: "他在那个行业，我在考虑要不要去" } },
+  { id: 4, text: "你目前的工作状态最接近？", category: "现状评估", options: { A: "熬一天算一天", B: "有清晰晋升路径", C: "很努力但看不到头", D: "已经在准备跳槽/转行" } },
+  { id: 5, text: "周末你更愿意？", category: "生活方式", options: { A: "完全与工作隔离", B: "读专业书/上网课", C: "刷招聘软件看机会", D: "约其他行业朋友聊天" } },
+  { id: 6, text: "你对现在公司的感情是？", category: "组织认同", options: { A: "没有感情，只是领工资", B: "认同文化，想长期发展", C: "怕被裁员，感情复杂", D: "已经在看外部机会" } },
+  { id: 7, text: "如果明天中彩票500万，你还会工作吗？", category: "金钱动机", options: { A: "立刻辞职，再也不工作", B: "继续做，但选更喜欢的方向", C: "更焦虑，怕钱不够花", D: "用这笔钱启动一直想做的事" } },
+  { id: 8, text: "你最近一次感到工作成就感是？", category: "成就体验", options: { A: "想不起来", B: "最近完成了重要项目", C: "看到别人成功，觉得自己也能", D: "发现新领域的可能性" } },
+  { id: 9, text: "面对工作中的困难，你通常？", category: "应对方式", options: { A: "逃避或拖延", B: "主动寻找解决方案", C: "担心做不好被批评", D: "想换个环境会不会更好" } },
+  { id: 10, text: "你对未来3年的职业规划是？", category: "时间维度", options: { A: "没有规划，走一步看一步", B: "有明确阶梯目标", C: "担心行业/公司撑不到3年", D: "3年内一定换赛道" } },
+  { id: 11, text: "同事约你下班后聚餐，你的反应？", category: "人际互动", options: { A: "找借口推掉，想独处", B: "去，顺便聊工作合作", C: "去，但担心聊太多暴露自己", D: "去，专门打听其他部门/行业消息" } },
+  { id: 12, text: "你觉得自己目前的薪资？", category: "物质回报", options: { A: "给多少都嫌多，因为不想干", B: "匹配付出，还有上升空间", C: "低于市场，怕被倒挂", D: "不是钱的问题，是方向不对" } },
+  { id: 13, text: "如果必须选一种工作状态度过余生，你选？", category: "终极选择", options: { A: "不工作", B: "做擅长且被认可的事", C: "拼命追赶不被淘汰", D: "不断尝试新事物" } },
+  { id: 14, text: "你刷到'35岁危机'话题时？", category: "年龄焦虑", options: { A: "庆幸自己还年轻/无所谓", B: "觉得做好准备就不怕", C: "立刻焦虑，对照自己", D: "决定35岁前必须转行" } },
+  { id: 15, text: "领导表扬你时，你内心？", category: "反馈反应", options: { A: "无感，甚至觉得麻烦", B: "开心，更有动力", C: "担心下次做不好让他失望", D: "想利用这次机会谈调岗" } },
+  { id: 16, text: "你手机里最常用的工作相关APP是？", category: "工具使用", options: { A: "没有，下班就不看", B: "专业学习/效率工具", C: "招聘软件", D: "行业资讯/社交APP" } },
+  { id: 17, text: "朋友问你工作怎么样，你通常？", category: "对外表达", options: { A: "吐槽，说想辞职", B: "分享最近的进展", C: "叹气，说还行吧", D: "说在看其他机会" } },
+  { id: 18, text: "如果公司宣布全员降薪20%，你会？", category: "危机反应", options: { A: "正好有理由辞职", B: "和公司共渡难关，相信会恢复", C: "恐慌，立刻更新简历", D: "借机谈判转岗或离职补偿" } },
+  { id: 19, text: "你理想的工作环境是？", category: "环境偏好", options: { A: "没有工作最好", B: "稳定且有成长空间", C: "竞争激烈但能快速晋升", D: "自由度高，能接触多领域" } },
+  { id: 20, text: "过去一年你主动学习新技能了吗？", category: "学习行为", options: { A: "没有，没心情", B: "有，为了当前岗位深造", C: "有，怕被替代", D: "有，为了转行准备" } },
+  { id: 21, text: "想到周一要上班，周日晚上你？", category: "周期情绪", options: { A: "dread，失眠或拖延睡觉", B: "准备好下周计划，安心入睡", C: "复盘上周，担心哪里没做好", D: "浏览目标行业信息到很晚" } },
+  { id: 22, text: "你对自己当前岗位的核心感受？", category: "岗位认同", options: { A: "厌倦，想逃离", B: "热爱，想做到极致", C: "迷茫，不确定是否适合", D: "过渡，迟早要离开" } },
+  { id: 23, text: "家人支持你当前的职业选择吗？", category: "外部支持", options: { A: "不关心/不知道", B: "支持，觉得我有前途", C: "担心，觉得不稳定", D: "希望我考公/换他们认可的" } },
+  { id: 24, text: "如果给你一次重新选专业的机会？", category: "路径假设", options: { A: "选完全不相关的", B: "还是会选这个，只是更努力", C: "选更热门好就业的", D: "选能进现在想去的行业的" } },
+  { id: 25, text: "工作中最消耗你能量的是？", category: "能量消耗", options: { A: "工作本身，什么都不想做", B: "没有，工作让我充实", C: "担心表现不够好", D: "重复性高，学不到新东西" } },
+  { id: 26, text: "你最近做梦的内容经常涉及？", category: "潜意识", options: { A: "逃离、自由、旅行", B: "成功、成就、被认可", C: "考试、迟到、被追赶", D: "新城市、新身份、新开始" } },
+  { id: 27, text: "如果必须给现在的职业满意度打分？", category: "满意度", options: { A: "3分以下，想走", B: "7分以上，满意", C: "5分左右，纠结", D: "不确定，因为想换赛道" } },
+  { id: 28, text: "你关注行业动态的频率是？", category: "信息获取", options: { A: "从不，关我什么事", B: "经常，为了做好当前工作", C: "经常，怕被时代抛弃", D: "经常，为了找新机会" } },
+  { id: 29, text: "描述你目前的生活状态，最像？", category: "整体状态", options: { A: "被困住，想挣脱", B: "在爬坡，有方向", C: "在跑步机上，累但原地", D: "在十字路口，选方向" } },
+  { id: 30, text: "你对'努力就有回报'这句话？", category: "信念系统", options: { A: "不相信，想躺平", B: "相信，我在践行", C: "半信半疑，看别人好像更容易", D: "相信，但觉得方向比努力重要" } },
+  { id: 31, text: "如果明天公司倒闭，你的第一反应？", category: "灾难假设", options: { A: "终于解脱了", B: "惋惜，但凭能力找下家", C: "恐慌，不知道怎么办", D: "机会来了，正好转行" } },
+  { id: 32, text: "用一句话形容你和工作的关系？", category: "关系隐喻", options: { A: "想离婚", B: "稳定婚姻", C: "冷战期", D: "开放式关系" } }
+];
+
+const REPORT_TEMPLATES = {
+  A: {
+    desc: "你对当前工作已产生明显的倦怠感，'想逃离'不是软弱，而是内心在发出真实的求救信号。你的职业成熟度评分为 {{score}} 分——这代表你对自己真实感受的觉察力很强，但尚未找到出口。",
+    advice: "你的核心课题不是'找一份更好的工作'，而是先回答'我想逃去哪里'。建议先不急着辞职，用2周时间做'能量日记'：记录每天哪些事让你感到 alive，哪些事在消耗你。逃离的方向，往往藏在让你 alive 的事情里。",
+    actions: ["做'100个想做的事'清单，不评判可行性", "与3位不同行业的人深度聊天", "尝试一项与当前工作完全无关的副业/爱好", "设定一个'逃离倒计时'（如6个月），倒推准备计划"],
+    risk: "警惕'为了逃离而逃离'——从一个坑跳进另一个坑。也警惕长期停留在'想逃但没行动'的内耗状态，这会消耗你的自信资本。"
+  },
+  B: {
+    desc: "你在当前赛道有明确的深耕意愿，这是稀缺的职业定力。你的职业成熟度评分为 {{score}} 分——你在正确的方向上，但需要警惕路径依赖和舒适区陷阱。",
+    advice: "深耕不等于埋头苦干。建议你在专业深度之外，刻意培养'跨界视角'：了解上下游、adjacent 领域、以及你所在行业的终局形态。成为T型人才，而不是I型螺丝钉。",
+    actions: ["制定'专业影响力'计划：输出文章/演讲/开源项目", "找到行业内你仰望的3个人，研究他们的成长路径", "每季度花10%时间学习一个相邻领域", "建立个人职业护城河清单"],
+    risk: "警惕'虚假深耕'——用忙碌代替思考。也警惕行业系统性风险，深耕的船如果沉了，游泳能力同样重要。"
+  },
+  C: {
+    desc: "你处于高度警觉状态，害怕落后、害怕被淘汰。你的职业成熟度评分为 {{score}} 分——你的危机感是真实的，但焦虑本身正在成为最大的消耗品。",
+    advice: "焦虑的本质是'不确定感 × 无力感'。打破它的方法不是'做得更好'，而是'建立掌控感'。建议把模糊的焦虑转化为具体的行动清单，并设定'足够好'的标准，而非'完美'。",
+    actions: ["写下具体在怕什么，区分'事实'和'想象'", "建立'反脆弱'财务缓冲（6个月生活费）", "找到1个可量化的短期目标，专注完成它", "限制信息摄入：每天只看30分钟行业资讯"],
+    risk: "警惕'焦虑驱动型努力'——越努力越焦虑的恶性循环。也警惕盲目跟风热门赛道，别人的解药可能是你的毒药。"
+  },
+  D: {
+    desc: "你不满足于单一赛道，渴望探索新的可能性。你的职业成熟度评分为 {{score}} 分——你有强烈的改变动机，但需要把'想迁移'转化为'可迁移的能力'。",
+    advice: "迁移不是归零重启，而是能力迁移。建议用'技能拆解法'：列出你现有的可迁移技能（沟通、项目管理、数据分析等），然后匹配目标行业的需求缺口。",
+    actions: ["做'技能盘点'，列出20项可迁移能力", "找到目标行业的'最小可行性入口'（兼职/项目/志愿者）", "建立'双轨制'：主业保底 + 副业探索", "找到3位成功转行者，了解他们的真实路径和代价"],
+    risk: "警惕'迁移幻想'——美化未选择的路。也警惕频繁浅尝辄止，每次迁移都需要6-12个月的深耕期才能判断是否真的适合。"
+  }
+};
+
+let currentQ = 0;
+let answers = [];
+let resultData = null;
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+}
+
+function startQuiz() {
+  currentQ = 0;
+  answers = [];
+  showPage('quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[currentQ];
+  document.getElementById('q-current').textContent = currentQ + 1;
+  document.getElementById('q-total').textContent = QUESTIONS.length;
+  document.getElementById('q-category').textContent = q.category;
+  document.getElementById('progress-bar').style.width = ((currentQ + 1) / QUESTIONS.length * 100) + '%';
+  document.getElementById('question-text').textContent = (currentQ + 1) + '. ' + q.text;
+  const container = document.getElementById('options-container');
+  container.innerHTML = '';
+  ['A','B','C','D'].forEach(key => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<div class="option-key">${key}</div><div>${q.options[key]}</div>`;
+    div.onclick = () => selectOption(key);
+    container.appendChild(div);
+  });
+}
+
+function selectOption(key) {
+  answers.push(key);
+  currentQ++;
+  if (currentQ < QUESTIONS.length) {
+    renderQuestion();
+  } else {
+    showLoading();
+  }
+}
+
+function showLoading() {
+  showPage('loading');
+  const texts = ["构建多维画像模型", "交叉验证选项一致性", "匹配职业路径数据库", "生成专属诊断报告"];
+  let i = 0;
+  const interval = setInterval(() => {
+    document.getElementById('loading-text').textContent = texts[i] || "即将完成...";
+    i++;
+    if (i > texts.length) {
+      clearInterval(interval);
+      calculateAndShowResult();
+    }
+  }, 400);
+}
+
+function calculateAndShowResult() {
+  const counts = { A:0, B:0, C:0, D:0 };
+  answers.forEach(a => counts[a]++);
+  const max = Math.max(...Object.values(counts));
+  const dominant = ['A','B','C','D'].find(k => counts[k] === max);
+  const scores = { A: 91, B: 87, C: 85, D: 89 };
+
+  resultData = {
+    type: dominant,
+    score: scores[dominant],
+    counts: counts,
+    template: REPORT_TEMPLATES[dominant]
+  };
+
+  document.getElementById('preview-type').textContent = dominant;
+  document.getElementById('preview-score').textContent = scores[dominant];
+  document.getElementById('dim-a').textContent = counts.A;
+  document.getElementById('dim-b').textContent = counts.B;
+  document.getElementById('dim-c').textContent = counts.C;
+  document.getElementById('dim-d').textContent = counts.D;
+
+  const tpl = resultData.template;
+  document.getElementById('preview-desc').textContent = tpl.desc.replace('{{score}}', resultData.score);
+
+  // 生成报告链接 - 使用当前域名下的 report.html
+  const baseUrl = location.origin + location.pathname.replace('index.html', '') + 'report.html';
+  const link = `${baseUrl}?t=${dominant}&s=${scores[dominant]}&a=${counts.A}&b=${counts.B}&c=${counts.C}&d=${counts.D}`;
+  document.getElementById('report-link').textContent = link;
+
+  showPage('preview');
+}
+
+function copyReportLink() {
+  const link = document.getElementById('report-link').textContent;
+  navigator.clipboard.writeText(link).then(() => {
+    const btn = event.target;
+    btn.textContent = '已复制';
+    setTimeout(() => btn.textContent = '复制链接', 1500);
+  });
+}
+
+function showReport() {
+  if (!resultData) return;
+  const counts = resultData.counts;
+  const url = location.pathname.replace('index.html', '') + 'report.html?t=' + resultData.type + '&s=' + resultData.score + '&a=' + counts.A + '&b=' + counts.B + '&c=' + counts.C + '&d=' + counts.D;
+  window.location.href = url;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>职业诊断报告</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; min-height: 100vh; }
+
+  .report-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 40px 24px 32px; text-align: center; }
+  .report-label { font-size: 13px; opacity: 0.8; letter-spacing: 2px; text-transform: uppercase; }
+  .report-type { font-size: 48px; font-weight: 800; margin: 8px 0; }
+  .report-score-label { font-size: 13px; opacity: 0.8; }
+  .report-score { font-size: 72px; font-weight: 900; margin: 4px 0; }
+  .report-dims { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 20px; }
+  .report-dim { text-align: center; padding: 12px 4px; background: rgba(255,255,255,0.15); border-radius: 10px; }
+  .report-dim-num { font-size: 22px; font-weight: 800; }
+  .report-dim-label { font-size: 11px; opacity: 0.8; margin-top: 2px; }
+
+  .report-body { padding: 20px; max-width: 640px; margin: 0 auto; }
+  .report-card { background: #fff; border-radius: 16px; padding: 24px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+  .report-card h3 { font-size: 13px; color: #475569; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
+  .report-card p { font-size: 15px; line-height: 1.8; color: #334155; }
+  .report-card ul { padding-left: 20px; margin-top: 8px; }
+  .report-card li { font-size: 15px; line-height: 2; color: #334155; margin-bottom: 4px; }
+  .report-risk { background: #fef2f2; border-left: 4px solid #ef4444; }
+  .report-risk h3 { color: #991b1b; }
+  .report-risk p { color: #991b1b; }
+  .report-footer { text-align: center; padding: 20px; color: #94a3b8; font-size: 12px; }
+
+  .loading { display: flex; justify-content: center; align-items: center; min-height: 100vh; font-size: 16px; color: #64748b; }
+</style>
+</head>
+<body>
+<div id="loading" class="loading">加载报告中...</div>
+<div id="report-content" style="display:none;">
+  <div class="report-header">
+    <div class="report-label">你的职业路径类型</div>
+    <div class="report-type" id="r-type">A</div>
+    <div class="report-score-label">职业成熟度评分</div>
+    <div class="report-score" id="r-score">91</div>
+    <div class="report-dims">
+      <div class="report-dim"><div class="report-dim-num" id="r-dim-a">14</div><div class="report-dim-label">想逃离</div></div>
+      <div class="report-dim"><div class="report-dim-num" id="r-dim-b">6</div><div class="report-dim-label">想深耕</div></div>
+      <div class="report-dim"><div class="report-dim-num" id="r-dim-c">8</div><div class="report-dim-label">焦虑落后</div></div>
+      <div class="report-dim"><div class="report-dim-num" id="r-dim-d">4</div><div class="report-dim-label">想迁移</div></div>
+    </div>
+  </div>
+  <div class="report-body">
+    <div class="report-card">
+      <h3>📋 诊断描述</h3>
+      <p id="r-desc">加载中...</p>
+    </div>
+    <div class="report-card">
+      <h3>💡 核心建议</h3>
+      <p id="r-advice">加载中...</p>
+    </div>
+    <div class="report-card">
+      <h3>✅ 行动清单</h3>
+      <ul id="r-actions"></ul>
+    </div>
+    <div class="report-card report-risk">
+      <h3>⚠️ 风险提示</h3>
+      <p id="r-risk">加载中...</p>
+    </div>
+  </div>
+  <div class="report-footer">职业路径倾向测试 · 仅供个人参考</div>
+</div>
+
+<script>
+const REPORT_TEMPLATES = {
+  A: {
+    desc: "你对当前工作已产生明显的倦怠感，'想逃离'不是软弱，而是内心在发出真实的求救信号。你的职业成熟度评分为 {{score}} 分——这代表你对自己真实感受的觉察力很强，但尚未找到出口。",
+    advice: "你的核心课题不是'找一份更好的工作'，而是先回答'我想逃去哪里'。建议先不急着辞职，用2周时间做'能量日记'：记录每天哪些事让你感到 alive，哪些事在消耗你。逃离的方向，往往藏在让你 alive 的事情里。",
+    actions: ["做'100个想做的事'清单，不评判可行性", "与3位不同行业的人深度聊天", "尝试一项与当前工作完全无关的副业/爱好", "设定一个'逃离倒计时'（如6个月），倒推准备计划"],
+    risk: "警惕'为了逃离而逃离'——从一个坑跳进另一个坑。也警惕长期停留在'想逃但没行动'的内耗状态，这会消耗你的自信资本。"
+  },
+  B: {
+    desc: "你在当前赛道有明确的深耕意愿，这是稀缺的职业定力。你的职业成熟度评分为 {{score}} 分——你在正确的方向上，但需要警惕路径依赖和舒适区陷阱。",
+    advice: "深耕不等于埋头苦干。建议你在专业深度之外，刻意培养'跨界视角'：了解上下游、adjacent 领域、以及你所在行业的终局形态。成为T型人才，而不是I型螺丝钉。",
+    actions: ["制定'专业影响力'计划：输出文章/演讲/开源项目", "找到行业内你仰望的3个人，研究他们的成长路径", "每季度花10%时间学习一个相邻领域", "建立个人职业护城河清单"],
+    risk: "警惕'虚假深耕'——用忙碌代替思考。也警惕行业系统性风险，深耕的船如果沉了，游泳能力同样重要。"
+  },
+  C: {
+    desc: "你处于高度警觉状态，害怕落后、害怕被淘汰。你的职业成熟度评分为 {{score}} 分——你的危机感是真实的，但焦虑本身正在成为最大的消耗品。",
+    advice: "焦虑的本质是'不确定感 × 无力感'。打破它的方法不是'做得更好'，而是'建立掌控感'。建议把模糊的焦虑转化为具体的行动清单，并设定'足够好'的标准，而非'完美'。",
+    actions: ["写下具体在怕什么，区分'事实'和'想象'", "建立'反脆弱'财务缓冲（6个月生活费）", "找到1个可量化的短期目标，专注完成它", "限制信息摄入：每天只看30分钟行业资讯"],
+    risk: "警惕'焦虑驱动型努力'——越努力越焦虑的恶性循环。也警惕盲目跟风热门赛道，别人的解药可能是你的毒药。"
+  },
+  D: {
+    desc: "你不满足于单一赛道，渴望探索新的可能性。你的职业成熟度评分为 {{score}} 分——你有强烈的改变动机，但需要把'想迁移'转化为'可迁移的能力'。",
+    advice: "迁移不是归零重启，而是能力迁移。建议用'技能拆解法'：列出你现有的可迁移技能（沟通、项目管理、数据分析等），然后匹配目标行业的需求缺口。",
+    actions: ["做'技能盘点'，列出20项可迁移能力", "找到目标行业的'最小可行性入口'（兼职/项目/志愿者）", "建立'双轨制'：主业保底 + 副业探索", "找到3位成功转行者，了解他们的真实路径和代价"],
+    risk: "警惕'迁移幻想'——美化未选择的路。也警惕频繁浅尝辄止，每次迁移都需要6-12个月的深耕期才能判断是否真的适合。"
+  }
+};
+
+const params = new URLSearchParams(location.search);
+const type = params.get('t') || 'A';
+const score = params.get('s') || '91';
+const counts = {
+  A: parseInt(params.get('a') || 0),
+  B: parseInt(params.get('b') || 0),
+  C: parseInt(params.get('c') || 0),
+  D: parseInt(params.get('d') || 0)
+};
+
+const tpl = REPORT_TEMPLATES[type];
+if (tpl) {
+  document.getElementById('r-type').textContent = type;
+  document.getElementById('r-score').textContent = score;
+  document.getElementById('r-dim-a').textContent = counts.A;
+  document.getElementById('r-dim-b').textContent = counts.B;
+  document.getElementById('r-dim-c').textContent = counts.C;
+  document.getElementById('r-dim-d').textContent = counts.D;
+  document.getElementById('r-desc').textContent = tpl.desc.replace('{{score}}', score);
+  document.getElementById('r-advice').textContent = tpl.advice;
+  document.getElementById('r-risk').textContent = tpl.risk;
+
+  const ul = document.getElementById('r-actions');
+  tpl.actions.forEach(a => {
+    const li = document.createElement('li');
+    li.textContent = a;
+    ul.appendChild(li);
+  });
+
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('report-content').style.display = 'block';
+} else {
+  document.getElementById('loading').textContent = '报告类型无效，请重新测试';
+}
+</script>
+</body>
+</html>
